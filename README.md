@@ -17,11 +17,11 @@ Minimalist fullscreen stage & event countdown timer with customizable color thre
 
 | Key | Action |
 | --- | --- |
-| `Space` | Start / Pause / Resume (auto fullscreen on first start) |
+| `Space` | Start / Pause / Resume (auto fullscreen |
 | `↑` / `↓` | Add or subtract 1 minute |
 | `→` / `←` | Add or subtract 10 seconds |
 | `R` | Reset |
-| `B` | Hide / show the clock without pausing the countdown |
+| `F` | Activate / Disactivate Full Screen|
 | `Esc` | Exit fullscreen / close |
 
 ## Live Demo (GitHub Pages)
