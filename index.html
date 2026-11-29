@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Time's Up!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Saira+Condensed:wght@800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      display: grid;
+      grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+      place-items: center;
+      background-color: #000000;
+      color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+      user-select: none;
+      overflow: hidden;
+    }
+    body.hide-cursor {
+      cursor: none;
+    }
+    #timesUp {
+      grid-row: 1;
+      align-self: end;
+      margin-bottom: min(3.5vh, 2.5vw);
+      color: #d90016;
+      font-family: 'Saira Condensed', 'DIN Condensed', 'Arial Narrow', -apple-system, sans-serif;
+      font-size: min(9.34vw, 14.01vh);
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      line-height: 1;
+      text-transform: uppercase;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    #timesUp.visible {
+      opacity: 1;
+    }
+    #timer {
+      grid-row: 2;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Barlow Condensed', 'DIN Condensed', 'Arial Narrow', -apple-system, sans-serif;
+      font-size: min(30.6vw, 52.7vh);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.015em;
+      line-height: 0.78;
+      transition: color 0.2s ease, opacity 0.15s ease;
+      white-space: nowrap;
+    }
+    .colon {
+      display: inline-flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.14em;
+      margin: 0 0.06em;
+    }
+    .colon span {
+      display: block;
+      width: 0.094em;
+      height: 0.094em;
+      border-radius: 50%;
+      background-color: currentColor;
+    }
+    .blackout {
+      opacity: 0 !important;
+    }
+    .warning {
+      color: #ffd000 !important;
+    }
+    .danger {
+      color: #d90016 !important;
+    }
+    @keyframes blinkPulse {
+      0%   { opacity: 1; }
+      50%  { opacity: 0.1; }
+      100% { opacity: 1; }
+    }
+    .blink {
+      animation: blinkPulse 0.6s ease-in-out;
+    }
+    .controls {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      opacity: 1;
+      transition: opacity 0.3s ease;
+    }
+    .controls.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    input, button {
+      height: 38px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      border: none;
+      border-radius: 9999px;
+      outline: none;
+      transition: background-color 0.2s ease, color 0.2s ease, transform 0.12s ease;
+    }
+    input {
+      width: 66px;
+      padding: 0 12px;
+      background: transparent;
+      color: #ffffff;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      -moz-appearance: textfield;
+      -webkit-user-select: text;
+      user-select: text;
+    }
+    input::placeholder {
+      color: rgba(255, 255, 255, 0.38);
+    }
+    input::-webkit-outer-spin-button,
+    input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+    button {
+      padding: 0 20px;
+      cursor: pointer;
+    }
+    button:active {
+      transform: scale(0.96);
+    }
+    #startBtn {
+      background: rgba(255, 255, 255, 0.92);
+      color: #000000;
+    }
+    #startBtn:hover {
+      background: #ffffff;
+    }
+    #resetBtn {
+      background: transparent;
+      color: rgba(255, 255, 255, 0.65);
+    }
+    #resetBtn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+    }
+    .controls.minutes-active:not(.reset-pressing) #minutesInput {
+      background: rgba(255, 255, 255, 0.92);
+      color: #000000;
+      caret-color: #000000;
+    }
+    .controls.minutes-active:not(.reset-pressing) #minutesInput::placeholder {
+      color: rgba(0, 0, 0, 0.45);
+    }
+    .controls.minutes-active:not(.reset-pressing) #startBtn {
+      background: transparent;
+      color: rgba(255, 255, 255, 0.65);
+    }
+    .controls.minutes-active:not(.reset-pressing) #startBtn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+    }
+    .controls.reset-pressing #resetBtn {
+      background: rgba(255, 255, 255, 0.92);
+      color: #000000;
+    }
+    .controls.reset-pressing #startBtn,
+    .controls.reset-pressing #minutesInput {
+      background: transparent;
+      color: rgba(255, 255, 255, 0.65);
+      caret-color: #ffffff;
+    }
+    .controls.reset-pressing #minutesInput::placeholder {
+      color: rgba(255, 255, 255, 0.38);
+    }
+    #settingsBtn {
+      position: fixed;
+      top: 22px;
+      right: 22px;
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      opacity: 1;
+      transition: opacity 0.3s ease, background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+      z-index: 20;
+    }
+    #settingsBtn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+    }
+    #settingsBtn.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    #settingsModal {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 50;
+    }
+    #settingsModal.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .settings-card {
+      position: relative;
+      width: 100%;
+      max-width: 380px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #111111;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 20px;
+      padding: 22px;
+      color: #ffffff;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+      transform: translateY(8px) scale(0.98);
+      transition: transform 0.2s ease;
+    }
+    #settingsModal.open .settings-card {
+      transform: translateY(0) scale(1);
+    }
+    .settings-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+    .settings-header h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+    .settings-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    #shortcutsBtn {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: rgba(255, 255, 255, 0.72);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    #shortcutsBtn:hover {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+    }
+    #shortcutsBtn.active {
+      background: rgba(255, 255, 255, 0.92);
+      border-color: rgba(255, 255, 255, 0.92);
+      color: #000000;
+    }
+    #closeSettingsBtn {
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.55);
+      font-size: 18px;
+    }
+    #closeSettingsBtn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+    }
+    .shortcuts-panel {
+      position: absolute;
+      top: 56px;
+      left: 22px;
+      right: 22px;
+      z-index: 10;
+      opacity: 0;
+      transform: translateY(-4px) scale(0.985);
+      pointer-events: none;
+      transition: opacity 0.14s ease-out,
+                  transform 0.16s ease-out;
+    }
+    .shortcuts-panel.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      transition: opacity 0.22s ease,
+                  transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .shortcuts-panel-inner {
+      overflow: hidden;
+      border-radius: 14px;
+    }
+    .shortcuts-panel-content {
+      padding: 13px 14px;
+      border-radius: 14px;
+      background: #1a1a1a;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.78);
+    }
+    .shortcuts-panel .settings-section-title {
+      margin-bottom: 10px;
+    }
+    .shortcut-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+      font-size: 12.5px;
+      line-height: 1.4;
+      color: rgba(255, 255, 255, 0.8);
+    }
+    .shortcut-row:last-child {
+      margin-bottom: 0;
+    }
+    .shortcut-keys {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 22px;
+      padding: 0 7px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+    .shortcut-desc {
+      text-align: right;
+      color: rgba(255, 255, 255, 0.72);
+    }
+    .settings-section {
+      padding: 12px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .settings-section-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(255, 255, 255, 0.45);
+      margin-bottom: 12px;
+    }
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 10px;
+      font-size: 14px;
+      color: rgba(255, 255, 255, 0.88);
+    }
+    .setting-row:last-child {
+      margin-bottom: 0;
+    }
+    .setting-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .color-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .color-dot.yellow {
+      background: #ffd000;
+    }
+    .color-dot.red {
+      background: #d90016;
+    }
+    .time-inputs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      color: rgba(255, 255, 255, 0.5);
+      font-size: 13px;
+    }
+    #settingsModal input[type="number"] {
+      width: 48px;
+      height: 32px;
+      padding: 0 6px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      font-size: 13px;
+    }
+    #settingsModal input[type="number"]:focus {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+    #settingsModal input[type="text"] {
+      width: 165px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      font-size: 13px;
+      text-align: right;
+    }
+    #settingsModal input[type="text"]:focus {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.35);
+    }
+    .lang-toggle {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      gap: 2px;
+    }
+    .lang-btn {
+      height: 26px;
+      padding: 0 12px;
+      font-size: 12px;
+      font-weight: 600;
+      background: transparent;
+      color: rgba(255, 255, 255, 0.6);
+      border-radius: 9999px;
+    }
+    .lang-btn:hover {
+      color: #ffffff;
+    }
+    .lang-btn.active {
+      background: rgba(255, 255, 255, 0.92);
+      color: #000000;
+    }
+    .blink-options.disabled,
+    .message-options.disabled {
+      opacity: 0.38;
+      pointer-events: none;
+    }
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 42px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .slider {
+      position: absolute;
+      inset: 0;
+      cursor: pointer;
+      background-color: rgba(255, 255, 255, 0.16);
+      border-radius: 9999px;
+      transition: background-color 0.2s ease;
+    }
+    .slider:before {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #ffffff;
+      border-radius: 50%;
+      transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+    .switch input:checked + .slider {
+      background-color: rgba(255, 255, 255, 0.92);
+    }
+    .switch input:checked + .slider:before {
+      transform: translateX(18px);
+      background-color: #000000;
+    }
+    .settings-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    #restoreDefaultsBtn {
+      background: transparent;
+      color: rgba(255, 255, 255, 0.58);
+      padding: 0 14px;
+    }
+    #restoreDefaultsBtn:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+    }
+    #saveSettingsBtn {
+      background: rgba(255, 255, 255, 0.92);
+      color: #000000;
+      padding: 0 22px;
+    }
+    #saveSettingsBtn:hover {
+      background: #ffffff;
+    }
+    .settings-credit {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 11px;
+      letter-spacing: 0.03em;
+      color: rgba(255, 255, 255, 0.34);
+    }
+    .settings-credit a {
+      color: rgba(255, 255, 255, 0.48);
+      text-decoration: none;
+      transition: color 0.2s ease;
+    }
+    .settings-credit a:hover {
+      color: #ffffff;
+      text-decoration: underline;
+    }
+  </style>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#000000">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Time's Up!">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="icon-192.png">
+</head>
+<body>
+  <div id="timesUp">TIME'S UP!</div>
+  <div id="timer">
+    <span id="mins">00</span><span class="colon" aria-hidden="true"><span></span><span></span></span><span id="secs">00</span>
+  </div>
+  <div class="controls" id="controls">
+    <input type="number" id="minutesInput" value="" placeholder="Min" min="0" max="999">
+    <button type="button" id="startBtn">Iniciar</button>
+    <button type="button" id="resetBtn" data-i18n="reset">Reiniciar</button>
+  </div>
+
+  <button type="button" id="settingsBtn" aria-label="Configuración" title="Configuración">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="3"></circle>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+    </svg>
+  </button>
+
+  <div id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="settings-card">
+      <div class="settings-header">
+        <h2 id="settingsTitle" data-i18n="settingsTitle">Configuración</h2>
+        <div class="settings-header-actions">
+          <button type="button" id="shortcutsBtn" aria-label="Atajos de teclado" title="Atajos de teclado">?</button>
+          <button type="button" id="closeSettingsBtn" aria-label="Cerrar">&times;</button>
+        </div>
+      </div>
+
+      <div class="shortcuts-panel" id="shortcutsPanel">
+        <div class="shortcuts-panel-inner">
+          <div class="shortcuts-panel-content">
+            <div class="settings-section-title" data-i18n="shortcutsTitle">Atajos de teclado</div>
+            <div class="shortcut-row">
+              <span class="shortcut-keys"><span class="kbd" data-i18n="keySpace">Espacio</span></span>
+              <span class="shortcut-desc" data-i18n="shortcutSpace">Iniciar / Pausar / Reanudar (pantalla completa automática en el primer arranque).</span>
+            </div>
+            <div class="shortcut-row">
+              <span class="shortcut-keys"><span class="kbd">&uarr;</span><span class="kbd">&darr;</span></span>
+              <span class="shortcut-desc" data-i18n="shortcutMin">Sumar o restar 1 minuto.</span>
+            </div>
+            <div class="shortcut-row">
+              <span class="shortcut-keys"><span class="kbd">&rarr;</span><span class="kbd">&larr;</span></span>
+              <span class="shortcut-desc" data-i18n="shortcutSec">Sumar o restar 10 segundos.</span>
+            </div>
+            <div class="shortcut-row">
+              <span class="shortcut-keys"><span class="kbd">R</span></span>
+              <span class="shortcut-desc" data-i18n="shortcutReset">Reiniciar.</span>
+            </div>
+            <div class="shortcut-row">
+              <span class="shortcut-keys"><span class="kbd">B</span></span>
+              <span class="shortcut-desc" data-i18n="shortcutBlackout">Ocultar / mostrar el reloj sin pausar la cuenta.</span>
+            </div>
+            <div class="shortcut-row">
+              <span class="shortcut-keys"><span class="kbd">Esc</span></span>
+              <span class="shortcut-desc" data-i18n="shortcutEsc">Salir de pantalla completa / cerrar.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title" data-i18n="sectionGeneral">General</div>
+        <div class="setting-row">
+          <span data-i18n="language">Idioma</span>
+          <div class="lang-toggle" role="group" aria-label="Idioma">
+            <button type="button" class="lang-btn active" id="langEsBtn">ES</button>
+            <button type="button" class="lang-btn" id="langEnBtn">EN</button>
+          </div>
+        </div>
+        <div class="setting-row">
+          <span data-i18n="overtimeAlert">Aviso al terminar</span>
+          <label class="switch">
+            <input type="checkbox" id="timesUpEnabled" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="message-options" id="messageOptions">
+          <div class="setting-row">
+            <span data-i18n="overtimeMessage">Mensaje</span>
+            <input type="text" id="timesUpText" maxlength="40" value="TIME'S UP!" aria-label="Mensaje al terminar">
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title" data-i18n="sectionColors">Cambio de colores</div>
+        <div class="setting-row">
+          <span class="setting-label"><span class="color-dot yellow"></span><span data-i18n="whiteToYellow">Blanco a amarillo</span></span>
+          <div class="time-inputs">
+            <input type="number" id="yellowMin" min="0" max="999" aria-label="Minutos para amarillo">
+            <span>:</span>
+            <input type="number" id="yellowSec" min="0" max="59" aria-label="Segundos para amarillo">
+          </div>
+        </div>
+        <div class="setting-row">
+          <span class="setting-label"><span class="color-dot red"></span><span data-i18n="yellowToRed">Amarillo a rojo</span></span>
+          <div class="time-inputs">
+            <input type="number" id="redMin" min="0" max="999" aria-label="Minutos para rojo">
+            <span>:</span>
+            <input type="number" id="redSec" min="0" max="59" aria-label="Segundos para rojo">
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="settings-section-title" data-i18n="sectionFlashing">Parpadeo de números</div>
+        <div class="setting-row">
+          <span data-i18n="enableFlashing">Activar parpadeo</span>
+          <label class="switch">
+            <input type="checkbox" id="blinkEnabled">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="blink-options" id="blinkOptions">
+          <div class="setting-row">
+            <span data-i18n="inRedEvery">En rojo (cada)</span>
+            <div class="time-inputs">
+              <input type="number" id="redBlinkInterval" min="0" max="60" aria-label="Intervalo de parpadeo en rojo">
+              <span data-i18n="secUnit">seg</span>
+            </div>
+          </div>
+          <div class="setting-row">
+            <span data-i18n="everySecFrom">Cada segundo desde</span>
+            <div class="time-inputs">
+              <input type="number" id="fastBlinkSec" min="0" max="300" aria-label="Segundos para parpadeo cada segundo">
+              <span data-i18n="secUnit">seg</span>
+            </div>
+          </div>
+          <div class="setting-row">
+            <span data-i18n="inOvertimeEvery">En tiempo extra (cada)</span>
+            <div class="time-inputs">
+              <input type="number" id="overtimeBlinkInterval" min="0" max="60" aria-label="Intervalo de parpadeo en tiempo extra">
+              <span data-i18n="secUnit">seg</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-footer">
+        <button type="button" id="restoreDefaultsBtn" data-i18n="restore">Restablecer</button>
+        <button type="button" id="saveSettingsBtn" data-i18n="save">Guardar</button>
+      </div>
+      <div class="settings-credit">
+        by <a href="https://github.com/RaulPocol" target="_blank" rel="noopener noreferrer">Raul Pocol · github.com/RaulPocol</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let remainingSeconds = 0;
+    let interval = null;
+    let baseRemaining = 0;
+    let runStartedAt = 0;
+    let wakeLock = null;
+    let wakeLockPending = false;
+    let wantWakeLock = false;
+    let hideTimeout = null;
+    let hasStarted = false;
+    let hasEnteredFullscreenOnce = false;
+    let isBlackout = false;
+    let isSettingsOpen = false;
+    let draftLang = 'es';
+    let shortcutsPinned = false;
+
+    const I18N = {
+      es: {
+        start: 'Iniciar',
+        stop: 'Parar',
+        reset: 'Reiniciar',
+        settingsTitle: 'Configuración',
+        close: 'Cerrar',
+        sectionGeneral: 'General',
+        language: 'Idioma',
+        overtimeAlert: 'Aviso al terminar',
+        overtimeMessage: 'Mensaje',
+        sectionColors: 'Cambio de colores',
+        whiteToYellow: 'Blanco a amarillo',
+        yellowToRed: 'Amarillo a rojo',
+        sectionFlashing: 'Parpadeo de números',
+        enableFlashing: 'Activar parpadeo',
+        inRedEvery: 'En rojo (cada)',
+        everySecFrom: 'Cada segundo desde',
+        inOvertimeEvery: 'En tiempo extra (cada)',
+        secUnit: 'seg',
+        restore: 'Restablecer',
+        save: 'Guardar',
+        shortcutsTitle: 'Atajos de teclado',
+        keySpace: 'Espacio',
+        shortcutSpace: 'Iniciar / Pausar / Reanudar (pantalla completa automática en el primer arranque).',
+        shortcutMin: 'Sumar o restar 1 minuto.',
+        shortcutSec: 'Sumar o restar 10 segundos.',
+        shortcutReset: 'Reiniciar.',
+        shortcutBlackout: 'Ocultar / mostrar el reloj sin pausar la cuenta.',
+        shortcutEsc: 'Salir de pantalla completa / cerrar.'
+      },
+      en: {
+        start: 'Start',
+        stop: 'Stop',
+        reset: 'Reset',
+        settingsTitle: 'Settings',
+        close: 'Close',
+        sectionGeneral: 'General',
+        language: 'Language',
+        overtimeAlert: 'Overtime alert',
+        overtimeMessage: 'Message',
+        sectionColors: 'Color changes',
+        whiteToYellow: 'White to yellow',
+        yellowToRed: 'Yellow to red',
+        sectionFlashing: 'Number flashing',
+        enableFlashing: 'Enable flashing',
+        inRedEvery: 'In red (every)',
+        everySecFrom: 'Every second from',
+        inOvertimeEvery: 'In overtime (every)',
+        secUnit: 'sec',
+        restore: 'Reset defaults',
+        save: 'Save',
+        shortcutsTitle: 'Keyboard shortcuts',
+        keySpace: 'Space',
+        shortcutSpace: 'Start / Pause / Resume (auto fullscreen on first start).',
+        shortcutMin: 'Add or subtract 1 minute.',
+        shortcutSec: 'Add or subtract 10 seconds.',
+        shortcutReset: 'Reset.',
+        shortcutBlackout: 'Hide / show the clock without pausing the countdown.',
+        shortcutEsc: 'Exit fullscreen / close.'
+      }
+    };
+
+    const DEFAULT_SETTINGS = {
+      lang: 'es',
+      timesUpEnabled: true,
+      timesUpText: "TIME'S UP!",
+      yellowSec: 180,
+      redSec: 60,
+      blinkEnabled: true,
+      redBlinkInterval: 5,
+      fastBlinkSec: 30,
+      overtimeBlinkInterval: 10
+    };
+
+    let settings = loadSettings();
+
+    const timerEl = document.getElementById('timer');
+    const minsEl = document.getElementById('mins');
+    const secsEl = document.getElementById('secs');
+    const timesUpEl = document.getElementById('timesUp');
+    const startBtn = document.getElementById('startBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const controlsEl = document.getElementById('controls');
+    const minutesInput = document.getElementById('minutesInput');
+
+    const settingsBtn = document.getElementById('settingsBtn');
+    const settingsModal = document.getElementById('settingsModal');
+    const shortcutsBtn = document.getElementById('shortcutsBtn');
+    const shortcutsPanel = document.getElementById('shortcutsPanel');
+    const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+    const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+    const restoreDefaultsBtn = document.getElementById('restoreDefaultsBtn');
+    const langEsBtn = document.getElementById('langEsBtn');
+    const langEnBtn = document.getElementById('langEnBtn');
+    const timesUpEnabledInput = document.getElementById('timesUpEnabled');
+    const timesUpTextInput = document.getElementById('timesUpText');
+    const messageOptionsEl = document.getElementById('messageOptions');
+    const yellowMinInput = document.getElementById('yellowMin');
+    const yellowSecInput = document.getElementById('yellowSec');
+    const redMinInput = document.getElementById('redMin');
+    const redSecInput = document.getElementById('redSec');
+    const blinkEnabledInput = document.getElementById('blinkEnabled');
+    const blinkOptionsEl = document.getElementById('blinkOptions');
+    const redBlinkIntervalInput = document.getElementById('redBlinkInterval');
+    const fastBlinkSecInput = document.getElementById('fastBlinkSec');
+    const overtimeBlinkIntervalInput = document.getElementById('overtimeBlinkInterval');
+
+    // Valida la configuración (también la guardada en localStorage) para que un dato corrupto no rompa el reloj
+    function sanitizeSettings(raw) {
+      const src = Object.assign({}, DEFAULT_SETTINGS, (raw && typeof raw === 'object') ? raw : {});
+      function num(value, fallback, min, max) {
+        const n = Number(value);
+        if (!Number.isFinite(n)) return fallback;
+        return Math.min(max, Math.max(min, Math.round(n)));
+      }
+      const text = (typeof src.timesUpText === 'string') ? src.timesUpText.trim() : '';
+      return {
+        lang: src.lang === 'en' ? 'en' : 'es',
+        timesUpEnabled: Boolean(src.timesUpEnabled),
+        timesUpText: (text !== '' ? text : DEFAULT_SETTINGS.timesUpText).slice(0, 40),
+        yellowSec: num(src.yellowSec, DEFAULT_SETTINGS.yellowSec, 0, 999 * 60 + 59),
+        redSec: num(src.redSec, DEFAULT_SETTINGS.redSec, 0, 999 * 60 + 59),
+        blinkEnabled: Boolean(src.blinkEnabled),
+        redBlinkInterval: num(src.redBlinkInterval, DEFAULT_SETTINGS.redBlinkInterval, 0, 60),
+        fastBlinkSec: num(src.fastBlinkSec, DEFAULT_SETTINGS.fastBlinkSec, 0, 300),
+        overtimeBlinkInterval: num(src.overtimeBlinkInterval, DEFAULT_SETTINGS.overtimeBlinkInterval, 0, 60)
+      };
+    }
+
+    function loadSettings() {
+      try {
+        const saved = localStorage.getItem('times_up_settings_v2');
+        if (saved) {
+          return sanitizeSettings(JSON.parse(saved));
+        }
+      } catch (err) {}
+      return sanitizeSettings(null);
+    }
+
+    function persistSettings() {
+      try {
+        localStorage.setItem('times_up_settings_v2', JSON.stringify(settings));
+      } catch (err) {}
+    }
+
+    function t(key, langOverride) {
+      const code = langOverride || settings.lang || 'es';
+      const dict = I18N[code] || I18N.es;
+      return dict[key] || I18N.es[key] || '';
+    }
+
+    function applyLanguage(langCode) {
+      const code = I18N[langCode] ? langCode : 'es';
+      document.documentElement.lang = code;
+      document.querySelectorAll('[data-i18n]').forEach(function(el) {
+        const key = el.getAttribute('data-i18n');
+        el.textContent = t(key, code);
+      });
+      startBtn.textContent = interval ? t('stop', code) : t('start', code);
+      settingsBtn.setAttribute('title', t('settingsTitle', code));
+      settingsBtn.setAttribute('aria-label', t('settingsTitle', code));
+      shortcutsBtn.setAttribute('title', t('shortcutsTitle', code));
+      shortcutsBtn.setAttribute('aria-label', t('shortcutsTitle', code));
+      closeSettingsBtn.setAttribute('aria-label', t('close', code));
+      langEsBtn.classList.toggle('active', code === 'es');
+      langEnBtn.classList.toggle('active', code === 'en');
+    }
+
+    // Reduce el tamaño del mensaje solo si es tan largo que no cabe en pantalla
+    function fitTimesUp() {
+      timesUpEl.style.fontSize = '';
+      const maxWidth = window.innerWidth * 0.94;
+      const width = timesUpEl.getBoundingClientRect().width;
+      if (width > maxWidth && width > 0) {
+        const current = parseFloat(window.getComputedStyle(timesUpEl).fontSize);
+        if (current > 0) {
+          timesUpEl.style.fontSize = (current * maxWidth / width) + 'px';
+        }
+      }
+    }
+
+    function applyTimesUpText() {
+      timesUpEl.textContent = settings.timesUpText || "TIME'S UP!";
+      fitTimesUp();
+    }
+
+    function populateSettingsForm(cfg) {
+      draftLang = cfg.lang === 'en' ? 'en' : 'es';
+      applyLanguage(draftLang);
+      timesUpEnabledInput.checked = Boolean(cfg.timesUpEnabled);
+      timesUpTextInput.value = typeof cfg.timesUpText === 'string' ? cfg.timesUpText : "TIME'S UP!";
+      messageOptionsEl.classList.toggle('disabled', !cfg.timesUpEnabled);
+      yellowMinInput.value = Math.floor(cfg.yellowSec / 60);
+      yellowSecInput.value = (cfg.yellowSec % 60).toString().padStart(2, '0');
+      redMinInput.value = Math.floor(cfg.redSec / 60);
+      redSecInput.value = (cfg.redSec % 60).toString().padStart(2, '0');
+      blinkEnabledInput.checked = Boolean(cfg.blinkEnabled);
+      redBlinkIntervalInput.value = cfg.redBlinkInterval;
+      fastBlinkSecInput.value = cfg.fastBlinkSec;
+      overtimeBlinkIntervalInput.value = cfg.overtimeBlinkInterval;
+      blinkOptionsEl.classList.toggle('disabled', !cfg.blinkEnabled);
+    }
+
+    function openSettings() {
+      isSettingsOpen = true;
+      populateSettingsForm(settings);
+      shortcutsPinned = false;
+      shortcutsPanel.classList.remove('open');
+      shortcutsBtn.classList.remove('active');
+      settingsModal.classList.add('open');
+      clearTimeout(hideTimeout);
+      document.body.classList.remove('hide-cursor');
+    }
+
+    function closeSettings() {
+      isSettingsOpen = false;
+      shortcutsPinned = false;
+      shortcutsPanel.classList.remove('open');
+      shortcutsBtn.classList.remove('active');
+      settingsModal.classList.remove('open');
+      applyLanguage(settings.lang);
+      if (hasStarted) {
+        showControls();
+      }
+    }
+
+    function showShortcuts() {
+      shortcutsPanel.classList.add('open');
+      shortcutsBtn.classList.add('active');
+    }
+
+    function hideShortcuts() {
+      if (shortcutsPinned) return;
+      shortcutsPanel.classList.remove('open');
+      shortcutsBtn.classList.remove('active');
+    }
+
+    function unpinShortcuts() {
+      shortcutsPinned = false;
+      hideShortcuts();
+    }
+
+    function applySettingsFromForm() {
+      const yMin = Math.max(0, parseInt(yellowMinInput.value, 10) || 0);
+      const ySec = Math.min(59, Math.max(0, parseInt(yellowSecInput.value, 10) || 0));
+      const rMin = Math.max(0, parseInt(redMinInput.value, 10) || 0);
+      const rSec = Math.min(59, Math.max(0, parseInt(redSecInput.value, 10) || 0));
+      const customMsg = timesUpTextInput.value.trim();
+
+      settings = sanitizeSettings({
+        lang: draftLang,
+        timesUpEnabled: timesUpEnabledInput.checked,
+        timesUpText: customMsg || "TIME'S UP!",
+        yellowSec: yMin * 60 + ySec,
+        redSec: rMin * 60 + rSec,
+        blinkEnabled: blinkEnabledInput.checked,
+        redBlinkInterval: Math.max(0, parseInt(redBlinkIntervalInput.value, 10) || 0),
+        fastBlinkSec: Math.max(0, parseInt(fastBlinkSecInput.value, 10) || 0),
+        overtimeBlinkInterval: Math.max(0, parseInt(overtimeBlinkIntervalInput.value, 10) || 0)
+      });
+
+      persistSettings();
+      applyLanguage(settings.lang);
+      applyTimesUpText();
+      updateDisplay(false);
+      closeSettings();
+    }
+
+    settingsBtn.addEventListener('click', openSettings);
+    shortcutsBtn.addEventListener('mouseenter', showShortcuts);
+    shortcutsBtn.addEventListener('mouseleave', hideShortcuts);
+    // Clic (o toque / Intro): deja el panel fijado; otro clic en cualquier sitio lo cierra
+    shortcutsBtn.addEventListener('click', function() {
+      if (shortcutsPinned) {
+        unpinShortcuts();
+      } else {
+        shortcutsPinned = true;
+        showShortcuts();
+      }
+    });
+    closeSettingsBtn.addEventListener('click', closeSettings);
+    saveSettingsBtn.addEventListener('click', applySettingsFromForm);
+    restoreDefaultsBtn.addEventListener('click', function() {
+      populateSettingsForm(DEFAULT_SETTINGS);
+    });
+    langEsBtn.addEventListener('click', function() {
+      draftLang = 'es';
+      applyLanguage('es');
+    });
+    langEnBtn.addEventListener('click', function() {
+      draftLang = 'en';
+      applyLanguage('en');
+    });
+    timesUpEnabledInput.addEventListener('change', function() {
+      messageOptionsEl.classList.toggle('disabled', !timesUpEnabledInput.checked);
+    });
+    blinkEnabledInput.addEventListener('change', function() {
+      blinkOptionsEl.classList.toggle('disabled', !blinkEnabledInput.checked);
+    });
+    settingsModal.addEventListener('click', function(e) {
+      if (shortcutsPinned && e.target !== shortcutsBtn) {
+        unpinShortcuts();
+      }
+      if (e.target === settingsModal) {
+        closeSettings();
+      }
+    });
+
+    function enterFullscreen() {
+      try {
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+          const el = document.documentElement;
+          const req = el.requestFullscreen || el.webkitRequestFullscreen;
+          if (req) {
+            const res = req.call(el);
+            if (res && typeof res.catch === 'function') {
+              res.catch(function() {});
+            }
+          }
+        }
+      } catch (err) {}
+    }
+
+    function exitApp() {
+      try {
+        window.close();
+      } catch (err) {}
+    }
+
+    window.addEventListener('load', function() {
+      applyLanguage(settings.lang);
+      applyTimesUpText();
+      minutesInput.focus();
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(fitTimesUp).catch(function() {});
+      }
+    });
+    window.addEventListener('resize', fitTimesUp);
+
+    // Mantiene la pantalla encendida mientras el reloj corre (si el navegador lo permite)
+    async function requestWakeLock() {
+      wantWakeLock = true;
+      if (wakeLock || wakeLockPending) return;
+      try {
+        if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+        wakeLockPending = true;
+        const lock = await navigator.wakeLock.request('screen');
+        wakeLockPending = false;
+        if (!wantWakeLock) {
+          lock.release().catch(function() {});
+          return;
+        }
+        wakeLock = lock;
+        lock.addEventListener('release', function() {
+          if (wakeLock === lock) wakeLock = null;
+        });
+      } catch (err) {
+        wakeLockPending = false;
+        wakeLock = null;
+      }
+    }
+
+    function releaseWakeLock() {
+      wantWakeLock = false;
+      const lock = wakeLock;
+      wakeLock = null;
+      try {
+        if (lock) lock.release().catch(function() {});
+      } catch (err) {}
+    }
+
+    function triggerBlink() {
+      timerEl.classList.remove('blink');
+      void timerEl.offsetWidth;
+      timerEl.classList.add('blink');
+    }
+
+    function updateDisplay(allowBlink) {
+      const absSec = Math.abs(remainingSeconds);
+      minsEl.textContent = Math.floor(absSec / 60).toString().padStart(2, '0');
+      secsEl.textContent = (absSec % 60).toString().padStart(2, '0');
+      timerEl.classList.remove('warning', 'danger');
+
+      if (!hasStarted && remainingSeconds === 0) {
+        timesUpEl.classList.remove('visible');
+        return;
+      }
+
+      if (remainingSeconds <= 0) {
+        timerEl.classList.add('danger');
+        if (settings.timesUpEnabled && settings.timesUpText.trim() !== '') {
+          timesUpEl.classList.add('visible');
+        } else {
+          timesUpEl.classList.remove('visible');
+        }
+        if (allowBlink && interval && settings.blinkEnabled && settings.overtimeBlinkInterval > 0 && Math.abs(remainingSeconds) % settings.overtimeBlinkInterval === 0) {
+          triggerBlink();
+        }
+      } else {
+        timesUpEl.classList.remove('visible');
+        if (remainingSeconds <= settings.redSec) {
+          timerEl.classList.add('danger');
+        } else if (remainingSeconds <= settings.yellowSec) {
+          timerEl.classList.add('warning');
+        }
+
+        if (allowBlink && interval && settings.blinkEnabled) {
+          if (settings.fastBlinkSec > 0 && remainingSeconds <= settings.fastBlinkSec) {
+            triggerBlink();
+          } else if (remainingSeconds <= settings.redSec && settings.redBlinkInterval > 0 && remainingSeconds % settings.redBlinkInterval === 0) {
+            triggerBlink();
+          }
+        }
+      }
+    }
+
+    // El tiempo se calcula con el reloj del sistema, no contando ticks: no se desfasa
+    // aunque el navegador ralentice los temporizadores (ventana oculta, pantalla en reposo...)
+    function tick(allowBlink) {
+      const now = Date.now();
+      if (now < runStartedAt) {
+        // El reloj del sistema se ha movido hacia atrás: se re-ancla sin perder tiempo
+        baseRemaining = remainingSeconds;
+        runStartedAt = now;
+        return;
+      }
+      const next = baseRemaining - Math.floor((now - runStartedAt) / 1000);
+      if (next !== remainingSeconds) {
+        remainingSeconds = next;
+        updateDisplay(allowBlink);
+      }
+    }
+
+    function stopTicking() {
+      if (interval) {
+        tick(false);
+        clearInterval(interval);
+        interval = null;
+      }
+    }
+
+    document.addEventListener('visibilitychange', function() {
+      if (document.visibilityState === 'visible' && interval) {
+        tick(true);
+        requestWakeLock();
+      }
+    });
+
+    function adjustTime(deltaSeconds) {
+      remainingSeconds += deltaSeconds;
+      if (interval) {
+        baseRemaining += deltaSeconds;
+      }
+      if (!hasStarted) {
+        if (remainingSeconds < 0) remainingSeconds = 0;
+        minutesInput.value = remainingSeconds > 0 ? Math.floor(remainingSeconds / 60) : '';
+      }
+      updateDisplay(false);
+    }
+
+    minutesInput.addEventListener('input', function() {
+      if (interval) {
+        stopTicking();
+        releaseWakeLock();
+        startBtn.textContent = t('start');
+      }
+      let mins = parseInt(minutesInput.value, 10);
+      if (!Number.isFinite(mins) || mins < 0) {
+        mins = 0;
+        if (minutesInput.value !== '') minutesInput.value = '';
+      } else if (mins > 999) {
+        mins = 999;
+        minutesInput.value = '999';
+      }
+      remainingSeconds = mins * 60;
+      hasStarted = false;
+      timerEl.classList.remove('blink');
+      updateDisplay(false);
+    });
+
+    function hideControls() {
+      if (hasStarted && !isSettingsOpen) {
+        controlsEl.classList.add('hidden');
+        settingsBtn.classList.add('hidden');
+        document.body.classList.add('hide-cursor');
+      }
+    }
+
+    function showControls() {
+      controlsEl.classList.remove('hidden');
+      settingsBtn.classList.remove('hidden');
+      document.body.classList.remove('hide-cursor');
+      clearTimeout(hideTimeout);
+      if (hasStarted && !isSettingsOpen) {
+        hideTimeout = setTimeout(hideControls, 2500);
+      }
+    }
+
+    document.addEventListener('mousemove', function() {
+      if (hasStarted && !isSettingsOpen) {
+        showControls();
+      }
+    });
+
+    function toggleTimer() {
+      controlsEl.classList.remove('minutes-active');
+      if (interval) {
+        stopTicking();
+        startBtn.textContent = t('start');
+        releaseWakeLock();
+      } else {
+        hasStarted = true;
+        startBtn.textContent = t('stop');
+        baseRemaining = remainingSeconds;
+        runStartedAt = Date.now();
+        updateDisplay(false);
+        interval = setInterval(function() { tick(true); }, 100);
+        requestWakeLock();
+        clearTimeout(hideTimeout);
+        hideControls();
+        if (!hasEnteredFullscreenOnce) {
+          hasEnteredFullscreenOnce = true;
+          enterFullscreen();
+        }
+      }
+    }
+
+    function resetTimer() {
+      clearInterval(interval);
+      interval = null;
+      releaseWakeLock();
+      remainingSeconds = 0;
+      baseRemaining = 0;
+      hasStarted = false;
+      isBlackout = false;
+      minutesInput.value = '';
+      startBtn.textContent = t('start');
+      timerEl.classList.remove('blink', 'blackout');
+      timesUpEl.classList.remove('visible', 'blackout');
+      updateDisplay(false);
+      showControls();
+      minutesInput.focus();
+    }
+
+    function toggleBlackout() {
+      isBlackout = !isBlackout;
+      timerEl.classList.toggle('blackout', isBlackout);
+      timesUpEl.classList.toggle('blackout', isBlackout);
+    }
+
+    startBtn.addEventListener('click', toggleTimer);
+    resetBtn.addEventListener('click', resetTimer);
+
+    function activateMinutesPill() {
+      controlsEl.classList.add('minutes-active');
+    }
+    minutesInput.addEventListener('click', activateMinutesPill);
+    minutesInput.addEventListener('focus', activateMinutesPill);
+
+    function releaseResetPill() {
+      controlsEl.classList.remove('reset-pressing');
+    }
+    resetBtn.addEventListener('pointerdown', function() {
+      controlsEl.classList.add('reset-pressing');
+    });
+    window.addEventListener('pointerup', releaseResetPill);
+    window.addEventListener('pointercancel', releaseResetPill);
+    resetBtn.addEventListener('pointerleave', releaseResetPill);
+
+    document.addEventListener('keydown', function(e) {
+      if (isSettingsOpen) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          closeSettings();
+        }
+        return;
+      }
+
+      const isTyping = document.activeElement === minutesInput;
+
+      if (e.code === 'Space' || e.key === ' ') {
+        e.preventDefault();
+        if (document.activeElement && typeof document.activeElement.blur === 'function') {
+          document.activeElement.blur();
+        }
+        toggleTimer();
+        return;
+      }
+
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        exitApp();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        adjustTime(60);
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        adjustTime(-60);
+      } else if (!isTyping) {
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          adjustTime(10);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          adjustTime(-10);
+        } else if (e.key === 'r' || e.key === 'R') {
+          e.preventDefault();
+          resetTimer();
+        } else if (e.key === 'b' || e.key === 'B') {
+          e.preventDefault();
+          toggleBlackout();
+        }
+      }
+    });
+  </script>
+  <script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("./sw.js").catch(function(){}); }</script>
+</body>
+</html>
