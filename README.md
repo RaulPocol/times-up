@@ -21,14 +21,19 @@ Minimalist fullscreen stage & event countdown timer with customizable color thre
 | `↑` / `↓` | Add or subtract 1 minute |
 | `→` / `←` | Add or subtract 10 seconds |
 | `R` | Reset |
-| `B` | Hide / show the clock without pausing the countdown |
 | `Esc` | Exit fullscreen / close |
 
 ## Live Demo (GitHub Pages)
+Install as an App (Offline)
 
-Once GitHub Pages is enabled in **Settings → Pages → Branch: `main`**, the app will be live at:
+Open the Live Demo.
 
-`https://raulpocol.github.io/times-up/`
+Windows / macOS (Chrome or Edge): click the Install icon in the address bar.
+
+iOS (Safari): tap Share → Add to Home Screen.
+
+Android (Chrome): tap ⋮ → Install app.
+
 
 ## Author
 
